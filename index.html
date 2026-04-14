@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delícias da Casa</title>
+
+<style>
+body{margin:0;font-family:Segoe UI;background:linear-gradient(135deg,#fff0f5,#fff8e7)}
+header{background:linear-gradient(90deg,#ff4d6d,#ff758f);color:#fff;padding:20px;text-align:center}
+.container{padding:30px;text-align:center}
+.produtos{display:flex;flex-wrap:wrap;justify-content:center;gap:25px}
+.card{background:#fff;border-radius:20px;width:260px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.card img{width:100%;height:190px;object-fit:cover}
+.preco{color:#ff4d6d;font-weight:bold}
+.card button{margin:5px;padding:8px;border:none;border-radius:8px;background:#ff4d6d;color:#fff}
+.carrinho{position:fixed;right:20px;top:20px;background:#fff;padding:15px;border-radius:15px;width:260px}
+.finalizar{background:#25D366;color:#fff;border:none;width:100%;padding:10px;border-radius:8px}
+
+.login{position:fixed;top:0;left:0;width:100%;height:100%;background:#0008;display:flex;align-items:center;justify-content:center}
+.box{background:#fff;padding:25px;border-radius:15px;text-align:center;width:320px}
+.box input{width:90%;padding:10px;margin:6px;border-radius:8px;border:1px solid #ccc}
+.box button{width:95%;padding:10px;margin-top:8px;border:none;border-radius:8px;background:#ff4d6d;color:#fff}
+
+.admin{position:fixed;bottom:10px;left:10px;display:none}
+
+#adminBox,#pagamentoBox,#historicoBox{
+display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+background:#fff;padding:20px;border-radius:15px;width:300px;
+box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:999;
+}
+
+#btnHistorico{display:none;}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login">
+<div class="box">
+<h3>Login</h3>
+<input id="user" placeholder="Usuário">
+<input id="pass" type="password" placeholder="Senha">
+<button onclick="logar()">Entrar</button>
+</div>
+</div>
+
+<header><h1>🍫 Delícias da Casa</h1></header>
+
+<!-- CARRINHO -->
+<div class="carrinho">
+<h3>🛒 Carrinho</h3>
+<div id="itens"></div>
+<div id="total">Total: R$ 0</div>
+
+<button class="finalizar" onclick="abrirPagamento()">Finalizar</button>
+<button id="btnHistorico" onclick="abrirHistorico()">📦 Histórico</button>
+</div>
+
+<!-- PRODUTOS -->
+<div class="container">
+<div class="produtos">
+
+<div class="card">
+<img src="limao.jpg">
+<h3>Limão</h3>
+<p class="preco">R$ 3</p>
+<p id="e-Limão"></p>
+<button onclick="add('Limão')">+</button>
+</div>
+
+<div class="card">
+<img src="morango.jpg">
+<h3>Morango</h3>
+<p class="preco">R$ 3</p>
+<p id="e-Morango"></p>
+<button onclick="add('Morango')">+</button>
+</div>
+
+<div class="card">
+<img src="maracuja.jpg">
+<h3>Maracujá</h3>
+<p class="preco">R$ 3</p>
+<p id="e-Maracujá"></p>
+<button onclick="add('Maracujá')">+</button>
+</div>
+
+</div>
+</div>
+
+<!-- BOTÃO ADMIN -->
+<button class="admin" id="btnAdmin" onclick="abrirAdmin()">⚙️</button>
+
+<!-- ADMIN -->
+<div id="adminBox">
+<h3>Painel Admin</h3>
+<p>Limão</p><input id="a1">
+<p>Morango</p><input id="a2">
+<p>Maracujá</p><input id="a3">
+<br><br>
+<button onclick="salvarEstoque()">Salvar</button>
+<button onclick="fecharAdmin()">Fechar</button>
+</div>
+
+<!-- PAGAMENTO -->
+<div id="pagamentoBox">
+<h3>Pagamento</h3>
+<select id="formaPagamento">
+<option value="Pix">Pix</option>
+<option value="Dinheiro">Dinheiro</option>
+</select>
+<br><br>
+<button onclick="pagar()">Confirmar</button>
+<button onclick="fecharPagamento()">Cancelar</button>
+<p id="statusPagamento"></p>
+</div>
+
+<!-- HISTÓRICO -->
+<div id="historicoBox">
+<h3>Pedidos</h3>
+<div id="listaHistorico"></div>
+<br>
+<button onclick="fecharHistorico()">Fechar</button>
+</div>
+
+<script>
+// BASE
+let carrinho = {};
+let estoque = JSON.parse(localStorage.getItem('estoque')) || {Limão:10,Morango:10,Maracujá:10};
+let historico = JSON.parse(localStorage.getItem('historico')) || [];
+
+// INIT
+function iniciar(){
+document.getElementById('login').style.display='flex';
+
+if(localStorage.getItem('logado') === 'admin'){
+btnAdmin.style.display='block';
+btnHistorico.style.display='block';
+}
+}
+
+// LOGIN
+function logar(){
+const senha = document.getElementById('pass').value;
+
+if(senha === '89696290'){
+localStorage.setItem('logado','admin');
+btnAdmin.style.display='block';
+btnHistorico.style.display='block';
+}else{
+localStorage.setItem('logado','user');
+}
+
+document.getElementById('login').style.display='none';
+}
+
+// LOJA
+function add(n){
+if(estoque[n]<=0){alert('Sem estoque');return;}
+carrinho[n]=(carrinho[n]||0)+1;
+estoque[n]--;
+salvar();
+}
+
+function remover(n){
+carrinho[n]--;
+estoque[n]++;
+if(carrinho[n]<=0) delete carrinho[n];
+salvar();
+}
+
+function salvar(){
+localStorage.setItem('estoque',JSON.stringify(estoque));
+render();
+}
+
+function render(){
+let soma=0,html='';
+for(const i in carrinho){
+soma+=carrinho[i]*3;
+html+=`${i} x${carrinho[i]} <button onclick="remover('${i}')">❌</button><br>`;
+}
+document.getElementById('itens').innerHTML=html;
+document.getElementById('total').innerText='Total: R$ '+soma;
+atualizar();
+}
+
+function atualizar(){
+for(const i in estoque){
+let el=document.getElementById('e-'+i);
+if(el) el.innerText='Estoque: '+estoque[i];
+}
+}
+
+// PAGAMENTO
+function abrirPagamento(){
+if(Object.keys(carrinho).length===0){alert('Carrinho vazio');return;}
+pagamentoBox.style.display='block';
+}
+
+function fecharPagamento(){
+pagamentoBox.style.display='none';
+statusPagamento.innerText='';
+}
+
+function pagar(){
+let forma=formaPagamento.value;
+statusPagamento.innerText='Processando...';
+
+setTimeout(()=>{
+statusPagamento.innerText='Aprovado ✅';
+
+setTimeout(()=>{
+salvarPedido(forma);
+finalizarPedido(forma);
+carrinho={};
+render();
+fecharPagamento();
+},1500);
+
+},2000);
+}
+
+// HISTÓRICO (PROTEGIDO)
+function abrirHistorico(){
+if(localStorage.getItem('logado') !== 'admin'){
+alert('Acesso apenas para admin!');
+return;
+}
+
+historicoBox.style.display='block';
+
+let html='';
+historico.forEach((p,i)=>{
+html+=`<b>Pedido ${i+1}</b><br>`;
+for(const item in p.itens){
+html+=`- ${item} x${p.itens[item]}<br>`;
+}
+html+=`Pagamento: ${p.forma}<br><hr>`;
+});
+
+listaHistorico.innerHTML = html || 'Sem pedidos';
+}
+
+function fecharHistorico(){
+historicoBox.style.display='none';
+}
+
+function salvarPedido(forma){
+historico.push({itens:{...carrinho},forma});
+localStorage.setItem('historico',JSON.stringify(historico));
+}
+
+// FINALIZAR
+function finalizarPedido(forma){
+let msg='Pedido:%0A';
+for(const i in carrinho){
+msg+=`- ${i} x${carrinho[i]}%0A`;
+}
+msg+=`Pagamento: ${forma}`;
+window.location.href='https://wa.me/5585987912813?text='+msg;
+}
+
+// ADMIN
+function abrirAdmin(){
+adminBox.style.display='block';
+a1.value=estoque['Limão'];
+a2.value=estoque['Morango'];
+a3.value=estoque['Maracujá'];
+}
+function fecharAdmin(){adminBox.style.display='none';}
+function salvarEstoque(){
+estoque['Limão']=+a1.value||0;
+estoque['Morango']=+a2.value||0;
+estoque['Maracujá']=+a3.value||0;
+salvar();
+alert('Atualizado');
+}
+
+// START
+iniciar();
+atualizar();
+</script>
+
+</body>
+</html>
